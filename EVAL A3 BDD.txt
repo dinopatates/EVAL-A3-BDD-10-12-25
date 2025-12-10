@@ -1,0 +1,93 @@
+EVAL A3 BDD
+
+Thème 1 : Index
+
+EX 1
+
+1.
+
+ Un index permet de passer directement sur la colonne en question sans passer sur les autres colonnes.
+
+2.
+
+CREATE INDEX index_email_passagers
+ON passagers(email)
+
+EX 2
+
+1. La colonne qui doit être indexée pour accélérer la jointure est id_passager dans la table réservation.
+
+2. CREATE INDEX index_id_passager_reservations
+ON passagers(id_passager)
+
+Thème 2 : Transactions
+
+EX 3
+
+
+START TRANSACTION;
+
+INSERT INTO reservations
+(id_passager, id_vol, date_reservation, status, classe, numero_siege)
+VALUES
+(1, 2, NOW(), 'CONFIRMEE', 'Economy', 15);
+
+COMMIT;
+
+
+Thème 3 : View
+
+EX 5
+
+CREATE VIEW vue_reservation AS
+
+SELECT id_reservation, id_passager, id_vol, date_reservation, status FROM réservations
+
+EX 6
+
+
+CREATE VIEW vue_passagers_reservations AS
+SELECT 
+    passagers.nom,
+    passagers.prenom,
+    reservations.id_reservation,
+    reservations.status
+FROM passagers
+JOIN reservations
+    ON passagers.id_passager = reservations.id_passager;
+
+Thème 4 : Triggers
+
+EX 7
+
+DELIMITER $$
+CREATE TRIGGER bagages_status
+BEFORE INSERT ON bagages
+FOR EACH ROW
+BEGIN
+    IF NEW.status IS NULL OR NEW.status = "" THEN
+        SET NEW.status = "Enregistré";
+    END IF;
+END$$
+
+EX 8
+
+CREATE TABLE reservations_log (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    id_reservation INT NOT NULL,
+    status VARCHAR(255) NOT NULL,
+    date_heure DATETIME NOT NULL
+);
+
+DELIMITER $$
+
+CREATE TRIGGER after_insert_reservations
+AFTER INSERT ON reservations
+FOR EACH ROW
+BEGIN
+    INSERT INTO reservations_log (id_reservation, status, date_heure)
+    VALUES (NEW.id_reservation, NEW.status, NOW());
+END$$
+
+DELIMITER ;
+
